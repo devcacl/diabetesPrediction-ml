@@ -14,6 +14,8 @@ ENDPOINTS:
 - POST /predict       → Fazer predição de diabetes
 """
 
+import os
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import joblib
@@ -28,8 +30,15 @@ import pandas as pd
 app = Flask(__name__)
 
 # CORS permite que o React (frontend) se comunique com Flask (backend)
-# Sem isso, o navegador bloqueia a comunicação
-CORS(app)
+# Sem isso, o navegador bloqueia a comunicação.
+# Em produção, FRONTEND_URL define as origens permitidas (separadas por vírgula).
+# Sem FRONTEND_URL, qualquer origem é aceita (comportamento de desenvolvimento local).
+frontend_url = os.environ.get('FRONTEND_URL', '').strip()
+allowed_origins = [o.strip().rstrip('/') for o in frontend_url.split(',') if o.strip()] or '*'
+CORS(app, origins=allowed_origins)
+
+# Pasta models/ relativa a este arquivo, para funcionar com qualquer diretório de trabalho
+MODELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models')
 
 # ============================================
 # CARREGAR MODELO E FERRAMENTAS
@@ -39,15 +48,15 @@ print("🔄 Carregando modelo e ferramentas...")
 
 try:
     # Carregar modelo treinado
-    model = joblib.load('../models/xgboost_model.pkl')
+    model = joblib.load(os.path.join(MODELS_DIR, 'xgboost_model.pkl'))
     print("✅ Modelo carregado!")
     
     # Carregar scaler (para normalizar dados)
-    scaler = joblib.load('../models/scaler.pkl')
+    scaler = joblib.load(os.path.join(MODELS_DIR, 'scaler.pkl'))
     print("✅ Scaler carregado!")
     
     # Carregar nomes das features
-    feature_names = joblib.load('../models/feature_names.pkl')
+    feature_names = joblib.load(os.path.join(MODELS_DIR, 'feature_names.pkl'))
     print("✅ Features carregadas!")
     print(f"📋 Features esperadas: {feature_names}")
     
@@ -96,11 +105,12 @@ def health():
     Acesse: http://localhost:5000/health
     Método: GET
     """
+    healthy = model is not None and scaler is not None
     return jsonify({
-        'status': 'healthy' if model is not None else 'unhealthy',
+        'status': 'healthy' if healthy else 'unhealthy',
         'model_loaded': model is not None,
         'scaler_loaded': scaler is not None
-    })
+    }), (200 if healthy else 503)
 
 # ============================================
 # ENDPOINT 3: INFORMAÇÕES DO MODELO
@@ -412,8 +422,8 @@ if __name__ == '__main__':
     print("   • http://localhost:5000/predict")
     print("="*70 + "\n")
     
-    # Iniciar servidor Flask
+    # Iniciar servidor Flask (apenas desenvolvimento; em produção usa-se gunicorn)
     # debug=True: mostra erros detalhados e recarrega automático
     # host='0.0.0.0': permite acesso de outras máquinas
-    # port=5000: porta onde a API escuta
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # PORT: porta onde a API escuta (padrão 5000)
+    app.run(debug=True, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))

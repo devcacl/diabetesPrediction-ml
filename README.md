@@ -86,6 +86,20 @@ This system allows users to input medical data through a web interface and recei
 
 ---
 
+## 🚀 Deploy on Render
+
+The repo includes a `render.yaml` Blueprint with two services on the free plan: the Flask API (`diabetes-prediction-api`, served with Gunicorn, health check at `/health`) and the React static site (`diabetes-prediction-web`).
+
+1. In Render, choose **New > Blueprint** and pick this repository (and the branch that contains `render.yaml`).
+2. Fill in the environment variables Render asks for:
+   - `FRONTEND_URL` (API): the static site URL, e.g. `https://diabetes-prediction-web.onrender.com`. Leave it empty to allow any origin.
+   - `REACT_APP_API_URL` (static site): the API URL, e.g. `https://diabetes-prediction-api.onrender.com`.
+3. After the first deploy, copy the API's real Render URL into `REACT_APP_API_URL` on the static site and redeploy it (the value is baked in at build time). Do the same with `FRONTEND_URL` on the API if the static site URL differs.
+
+> Free web services sleep after 15 minutes without traffic; the first request after that can take about a minute.
+
+---
+
 👨‍💻 Author
 Camilo Coronado
 Systems Engineering 

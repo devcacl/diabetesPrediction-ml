@@ -1,0 +1,31 @@
+# Render Blueprint: in the Render dashboard choose New > Blueprint and pick this repo.
+services:
+  # Flask API (XGBoost model)
+  - type: web
+    name: diabetes-prediction-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker only: the free plan has 512 MB of RAM and each worker loads the model.
+    startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.4"
+      # Public URL of the frontend on Render, e.g. https://diabetes-prediction-web.onrender.com
+      # Leave empty to allow any origin (CORS).
+      - key: FRONTEND_URL
+        sync: false
+
+  # React frontend (Create React App) as a static site
+  - type: web
+    name: diabetes-prediction-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: build
+    envVars:
+      # Public URL of the API on Render, e.g. https://diabetes-prediction-api.onrender.com
+      # It is baked in at build time: redeploy the static site after changing it.
+      - key: REACT_APP_API_URL
+        sync: false
