@@ -13,6 +13,10 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 
+// URL da API Flask. Em produção vem de REACT_APP_API_URL (definida no build);
+// localmente usa http://localhost:5000.
+const API_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+
 function App() {
   // ============================================
   // ESTADO DO COMPONENTE
@@ -64,7 +68,7 @@ function App() {
    */
   const checkAPIHealth = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/health');
+      const response = await axios.get(`${API_URL}/health`);
       setApiOnline(response.data.status === 'healthy');
       console.log('✅ API está online!');
     } catch (err) {
@@ -106,7 +110,7 @@ function App() {
       
       // Fazer requisição POST para API
       const response = await axios.post(
-        'http://localhost:5000/predict',
+        `${API_URL}/predict`,
         formData,
         {
           headers: {
